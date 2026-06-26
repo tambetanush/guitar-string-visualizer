@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guitar String Visualizer Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-glow: #00e5ff;
+            --accent-purple: #9c27b0;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 229, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(156, 39, 176, 0.05) 0%, transparent 40%);
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 40px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent-glow), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-section p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            min-height: calc(100vh - 82px);
+            gap: 24px;
+            padding: 24px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .sidebar {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            height: max-content;
+            max-height: calc(100vh - 130px);
+            overflow-y: auto;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 229, 255, 0.3);
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--accent-glow);
+            text-transform: uppercase;
+            margin-top: 15px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .form-group select, .form-group input:not([type="range"]) {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-family: inherit;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-group select:focus, .form-group input:not([type="range"]):focus {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        /* Premium Sliders styling */
+        .value-display {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-glow);
+            background: rgba(0, 229, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            transition: background 0.3s;
+            margin: 6px 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-glow);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+            transition: transform 0.15s, background-color 0.3s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+            background: #ffffff;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-glow);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+            transition: transform 0.15s, background-color 0.3s;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.3);
+            background: #ffffff;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .btn-render {
+            background: linear-gradient(135deg, #00b0ff, #7e57c2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 4px 20px rgba(0, 176, 255, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-render:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(0, 176, 255, 0.4);
+            background: linear-gradient(135deg, #00e5ff, #9c27b0);
+        }
+
+        .btn-render:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-preview {
+            background: transparent;
+            color: var(--text-main);
+            border: 2px solid rgba(0, 229, 255, 0.4);
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-preview:hover {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+            background: rgba(0, 229, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .btn-preview:disabled {
+            border-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            background: transparent;
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Preview card styles */
+        .preview-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .preview-title {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: var(--text-main);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview-body {
+            position: relative;
+            width: 100%;
+            background: rgba(5, 7, 12, 0.4);
+            border-radius: 12px;
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            min-height: 250px;
+        }
+
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .preview-placeholder svg {
+            width: 48px;
+            height: 48px;
+            color: rgba(255, 255, 255, 0.15);
+        }
+
+        .preview-placeholder p {
+            font-size: 13px;
+            max-width: 320px;
+            line-height: 1.5;
+        }
+
+        .preview-img-wrapper {
+            position: relative;
+            width: 100%;
+            display: none;
+            cursor: pointer;
+        }
+
+        .preview-img-wrapper img {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+            object-fit: contain;
+            max-height: 480px;
+            transition: transform 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .preview-img-wrapper:hover img {
+            transform: scale(1.005);
+        }
+
+        .preview-overlay-btn {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(11, 15, 25, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 12px;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .preview-overlay-btn:hover {
+            background: rgba(0, 229, 255, 0.2);
+            border-color: var(--accent-glow);
+            color: #fff;
+        }
+
+        /* Modal for fullscreen preview */
+        .preview-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(5, 7, 12, 0.95);
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-modal-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .preview-modal-img {
+            max-width: 100%;
+            max-height: 80vh;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .preview-modal-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            color: var(--text-main);
+            font-size: 30px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .preview-modal-close:hover {
+            color: var(--accent-glow);
+        }
+
+        .status-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 32px;
+            backdrop-filter: blur(16px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .progress-circle-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+
+        .progress-circle {
+            transform: rotate(-90deg);
+        }
+
+        .progress-circle-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.03);
+            stroke-width: 12;
+        }
+
+        .progress-circle-bar {
+            fill: none;
+            stroke: url(#glow-gradient);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .status-details {
+            flex: 1;
+            margin-left: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .status-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .status-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .console-card {
+            background: #05070c;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .console-header {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .console-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--accent-glow);
+        }
+
+        .console-indicators {
+            display: flex;
+            gap: 6px;
+        }
+
+        .indicator-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .indicator-red { background-color: #ff5f56; }
+        .indicator-yellow { background-color: #ffbd2e; }
+        .indicator-green { background-color: #27c93f; }
+
+        .console-body {
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            padding: 24px;
+            overflow-y: auto;
+            flex: 1;
+            line-height: 1.6;
+            color: #b0c4de;
+        }
+
+        .log-line {
+            margin-bottom: 6px;
+            border-left: 2px solid transparent;
+            padding-left: 8px;
+        }
+
+        .log-info { border-left-color: var(--accent-glow); color: #00e5ff; }
+        .log-success { border-left-color: #27c93f; color: #5af78e; }
+        .log-error { border-left-color: #ff5f56; color: #ff5f56; }
+        .log-progress { border-left-color: var(--accent-purple); color: #e1b1ff; }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1>Guitar String Visualizer Studio</h1>
+            <p>Production-Grade Music Visualizer Suite</p>
+        </div>
+        <div class="console-indicators">
+            <span style="font-size: 13px; color: var(--text-muted); margin-right: 10px;">Status: Idle</span>
+            <div class="indicator-dot indicator-green" id="app-status"></div>
+        </div>
+    </header>
+
+    <div class="container">
+        <form class="sidebar" id="render-form">
+            <div class="form-group">
+                <label for="audio">Visualization Audio (Guitar Only)</label>
+                <select id="audio" required>
+                    <option value="" disabled selected>Scan files...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="output_audio">Video Output Audio (Full Mix / Optional)</label>
+                <select id="output_audio">
+                    <option value="">Use visualization audio</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="background">Background Image (Landscape/Portrait)</label>
+                <select id="background" required>
+                    <option value="" disabled selected>Scan files...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="background_vertical">Vertical Image (Optional)</label>
+                <select id="background_vertical">
+                    <option value="">Use main image</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="output">Output MP4 Path</label>
+                <input type="text" id="output" value="Video/output.mp4" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="orientation">Orientation</label>
+                    <select id="orientation">
+                        <option value="auto" selected>Auto Detect</option>
+                        <option value="horizontal">Horizontal (16:9)</option>
+                        <option value="vertical">Vertical (9:16)</option>
+                        <option value="both">Both Formats</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="workers">Render Workers</label>
+                    <input type="number" id="workers" min="1" max="16" placeholder="Auto">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="title">Title Text overlay</label>
+                <input type="text" id="title" placeholder="Song Title">
+            </div>
+
+            <div class="form-group">
+                <label for="subtitle">Subtitle / Lyrics</label>
+                <input type="text" id="subtitle" placeholder="Sub-label or Lyrics">
+            </div>
+
+            <!-- Section Title: String Layout & Positioning -->
+            <div class="section-title">String Geometry & Placement</div>
+
+            <div class="form-group">
+                <label for="string_direction">String Direction</label>
+                <select id="string_direction">
+                    <option value="auto" selected>Match Video Format (Auto)</option>
+                    <option value="horizontal">Horizontal Strings</option>
+                    <option value="vertical">Vertical Strings</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label for="string_spacing">String Spacing</label>
+                    <span class="value-display" id="val-string_spacing">1.0</span>
+                </div>
+                <input type="range" id="string_spacing" min="0.2" max="2.0" step="0.05" value="1.0">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="string_offset_x">Offset X (px)</label>
+                        <span class="value-display" id="val-string_offset_x">0</span>
+                    </div>
+                    <input type="range" id="string_offset_x" min="-500" max="500" step="10" value="0">
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="string_offset_y">Offset Y (px)</label>
+                        <span class="value-display" id="val-string_offset_y">0</span>
+                    </div>
+                    <input type="range" id="string_offset_y" min="-500" max="500" step="10" value="0">
+                </div>
+            </div>
+
+            <!-- Section Title: Fades & Opacity -->
+            <div class="section-title">Opacity & Fades</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="string_opacity">Base Opacity</label>
+                        <span class="value-display" id="val-string_opacity">1.0</span>
+                    </div>
+                    <input type="range" id="string_opacity" min="0.0" max="1.0" step="0.05" value="1.0">
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="fade_top">Fade Top Area</label>
+                        <span class="value-display" id="val-fade_top">0.0</span>
+                    </div>
+                    <input type="range" id="fade_top" min="0.0" max="1.0" step="0.05" value="0.0">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label for="opacity_top">Opacity at Very Top</label>
+                    <span class="value-display" id="val-opacity_top">0.0</span>
+                </div>
+                <input type="range" id="opacity_top" min="0.0" max="1.0" step="0.05" value="0.0">
+            </div>
+
+            <!-- Horizontal Side Fades -->
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="fade_left">Fade Left Area</label>
+                        <span class="value-display" id="val-fade_left">0.0</span>
+                    </div>
+                    <input type="range" id="fade_left" min="0.0" max="1.0" step="0.05" value="0.0">
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="opacity_left">Opacity at Left</label>
+                        <span class="value-display" id="val-opacity_left">0.0</span>
+                    </div>
+                    <input type="range" id="opacity_left" min="0.0" max="1.0" step="0.05" value="0.0">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="fade_right">Fade Right Area</label>
+                        <span class="value-display" id="val-fade_right">0.0</span>
+                    </div>
+                    <input type="range" id="fade_right" min="0.0" max="1.0" step="0.05" value="0.0">
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="opacity_right">Opacity at Right</label>
+                        <span class="value-display" id="val-opacity_right">0.0</span>
+                    </div>
+                    <input type="range" id="opacity_right" min="0.0" max="1.0" step="0.05" value="0.0">
+                </div>
+            </div>
+
+            <!-- Section Title: Background adjustments -->
+            <div class="section-title">Background & Vignette</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="bg_dim">Brightness</label>
+                        <span class="value-display" id="val-bg_dim">0.80</span>
+                    </div>
+                    <input type="range" id="bg_dim" min="0.0" max="1.0" step="0.05" value="0.80">
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="vignette_strength">Vignette</label>
+                        <span class="value-display" id="val-vignette_strength">0.40</span>
+                    </div>
+                    <input type="range" id="vignette_strength" min="0.0" max="1.0" step="0.05" value="0.40">
+                </div>
+            </div>
+
+            <!-- Section Title: Transitions & Audio Fading -->
+            <div class="section-title">Transitions & Audio Fading</div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="fade_in">Video Fade-In (s)</label>
+                        <span class="value-display" id="val-fade_in">0.0</span>
+                    </div>
+                    <input type="range" id="fade_in" min="0.0" max="15.0" step="0.5" value="0.0">
+                </div>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label for="fade_out">Video Fade-Out (s)</label>
+                        <span class="value-display" id="val-fade_out">0.0</span>
+                    </div>
+                    <input type="range" id="fade_out" min="0.0" max="15.0" step="0.5" value="0.0">
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 10px; gap: 12px;">
+                <button type="button" class="btn-preview" id="btn-preview">Preview</button>
+                <button type="submit" class="btn-render" id="btn-submit">Render</button>
+            </div>
+        </form>
+
+        <div class="main-panel">
+            <!-- Preview Section -->
+            <div class="preview-card">
+                <div class="preview-header">
+                    <div class="preview-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-glow);">
+                            <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                            <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7Z"/>
+                        </svg>
+                        &nbsp;Visualization Preview
+                    </div>
+                </div>
+                <div class="preview-body">
+                    <div class="preview-placeholder" id="preview-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375 0 11-.75 0 .375 0 01.75 0z" />
+                        </svg>
+                        <p>No preview generated yet. Configure options in the sidebar and click "Preview" to inspect layout alignment.</p>
+                    </div>
+                    <div class="preview-img-wrapper" id="preview-wrapper">
+                        <img id="preview-img" src="" alt="Frame preview reference">
+                        <button type="button" class="preview-overlay-btn" id="btn-expand-preview">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M20.25 3.75v4.5m0-4.5h-4.5m4.5 0L15 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15m11.25 5.25v-4.5m0 4.5h-4.5m4.5 0L15 15" />
+                            </svg>
+                            Expand View
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="status-card">
+                <div class="progress-circle-container">
+                    <svg class="progress-circle" width="150" height="150">
+                        <defs>
+                            <linearGradient id="glow-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00e5ff" />
+                                <stop offset="100%" stop-color="#9c27b0" />
+                            </linearGradient>
+                        </defs>
+                        <circle class="progress-circle-bg" cx="75" cy="75" r="70" />
+                        <circle class="progress-circle-bar" id="progress-bar" cx="75" cy="75" r="70" />
+                    </svg>
+                    <div class="progress-text" id="progress-percent">0%</div>
+                </div>
+                <div class="status-details">
+                    <div class="status-title" id="status-main">Visualizer Core Idle</div>
+                    <div class="status-subtitle" id="status-sub">Select files in the panel and click render to begin.</div>
+                </div>
+            </div>
+
+            <div class="console-card">
+                <div class="console-header">
+                    <div class="console-title">STUDIO LOG STREAM</div>
+                    <div class="console-indicators">
+                        <div class="indicator-dot indicator-red"></div>
+                        <div class="indicator-dot indicator-yellow"></div>
+                        <div class="indicator-dot indicator-green"></div>
+                    </div>
+                </div>
+                <div class="console-body" id="console-output">
+                    <div class="log-line log-info">[System] Ready. Awaiting user configuration.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Preview Modal -->
+    <div class="preview-modal" id="preview-modal">
+        <div class="preview-modal-content">
+            <span class="preview-modal-close" id="preview-modal-close">&times;</span>
+            <img class="preview-modal-img" id="preview-modal-img" src="" alt="Fullscreen preview">
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('render-form');
+        const audioSelect = document.getElementById('audio');
+        const outputAudioSelect = document.getElementById('output_audio');
+        const bgSelect = document.getElementById('background');
+        const bgVSelect = document.getElementById('background_vertical');
+        const consoleOutput = document.getElementById('console-output');
+        const btnSubmit = document.getElementById('btn-submit');
+        const btnPreview = document.getElementById('btn-preview');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const statusMain = document.getElementById('status-main');
+        const statusSub = document.getElementById('status-sub');
+        const appStatus = document.getElementById('app-status');
+
+        // Preview elements
+        const previewPlaceholder = document.getElementById('preview-placeholder');
+        const previewWrapper = document.getElementById('preview-wrapper');
+        const previewImg = document.getElementById('preview-img');
+        const btnExpandPreview = document.getElementById('btn-expand-preview');
+        const previewModal = document.getElementById('preview-modal');
+        const previewModalImg = document.getElementById('preview-modal-img');
+        const previewModalClose = document.getElementById('preview-modal-close');
+
+        // Setup Range Displays live feedback
+        const ranges = [
+            'string_spacing', 'string_offset_x', 'string_offset_y',
+            'string_opacity', 'fade_top', 'opacity_top',
+            'bg_dim', 'vignette_strength',
+            'fade_left', 'opacity_left', 'fade_right', 'opacity_right',
+            'fade_in', 'fade_out'
+        ];
+
+        ranges.forEach(id => {
+            const el = document.getElementById(id);
+            const valEl = document.getElementById(`val-${id}`);
+            if (el && valEl) {
+                valEl.textContent = el.value;
+                el.addEventListener('input', () => {
+                    valEl.textContent = el.value;
+                });
+            }
+        });
+
+        // Load files list on load
+        async function fetchFiles() {
+            try {
+                const res = await fetch('/api/files');
+                const data = await res.json();
+                
+                // Clear and add defaults
+                audioSelect.innerHTML = '<option value="" disabled>Select Audio File</option>';
+                data.audios.forEach((a, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = a;
+                    opt.textContent = a.split('/').pop();
+                    if (index === 0) opt.selected = true;
+                    audioSelect.appendChild(opt);
+                });
+
+                outputAudioSelect.innerHTML = '<option value="">Use visualization audio</option>';
+                data.audios.forEach((a, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = a;
+                    opt.textContent = a.split('/').pop();
+                    outputAudioSelect.appendChild(opt);
+                });
+
+                bgSelect.innerHTML = '<option value="" disabled>Select Background File</option>';
+                data.images.forEach((img, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = img;
+                    opt.textContent = img.split('/').pop();
+                    if (index === 0) opt.selected = true;
+                    bgSelect.appendChild(opt);
+                });
+
+                bgVSelect.innerHTML = '<option value="">Use main background</option>';
+                data.images.forEach(img => {
+                    const opt = document.createElement('option');
+                    opt.value = img;
+                    opt.textContent = img.split('/').pop();
+                    bgVSelect.appendChild(opt);
+                });
+            } catch (err) {
+                logLine('Error scanning workspace directories: ' + err.message, 'error');
+            }
+        }
+
+        function logLine(msg, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            consoleOutput.appendChild(line);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+
+        function setProgress(pct) {
+            const offset = 440 - (440 * pct) / 100;
+            progressBar.style.strokeDashoffset = offset;
+            progressPercent.textContent = `${Math.round(pct)}%`;
+        }
+
+        // Helper to construct configuration payload
+        function getPayload() {
+            return {
+                audio: audioSelect.value,
+                background: bgSelect.value,
+                background_vertical: bgVSelect.value || null,
+                output: document.getElementById('output').value,
+                orientation: document.getElementById('orientation').value,
+                title: document.getElementById('title').value,
+                subtitle: document.getElementById('subtitle').value,
+                workers: document.getElementById('workers').value || null,
+                string_spacing: parseFloat(document.getElementById('string_spacing').value),
+                string_offset_x: parseFloat(document.getElementById('string_offset_x').value),
+                string_offset_y: parseFloat(document.getElementById('string_offset_y').value),
+                string_opacity: parseFloat(document.getElementById('string_opacity').value),
+                fade_top: parseFloat(document.getElementById('fade_top').value),
+                opacity_top: parseFloat(document.getElementById('opacity_top').value),
+                fade_left: parseFloat(document.getElementById('fade_left').value),
+                opacity_left: parseFloat(document.getElementById('opacity_left').value),
+                fade_right: parseFloat(document.getElementById('fade_right').value),
+                opacity_right: parseFloat(document.getElementById('opacity_right').value),
+                bg_dim: parseFloat(document.getElementById('bg_dim').value),
+                vignette_strength: parseFloat(document.getElementById('vignette_strength').value),
+                string_direction: document.getElementById('string_direction').value,
+                output_audio: outputAudioSelect.value || null,
+                fade_in: parseFloat(document.getElementById('fade_in').value),
+                fade_out: parseFloat(document.getElementById('fade_out').value)
+            };
+        }
+
+        // Validate required files before actions
+        function validateInputs() {
+            if (!audioSelect.value) {
+                logLine('Cannot proceed: Please select an audio file.', 'error');
+                return false;
+            }
+            if (!bgSelect.value) {
+                logLine('Cannot proceed: Please select a background image.', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        // Generate static preview frame
+        btnPreview.addEventListener('click', async () => {
+            if (!validateInputs()) return;
+
+            btnPreview.disabled = true;
+            btnSubmit.disabled = true;
+            logLine('Requesting static preview frame generation...', 'info');
+
+            const payload = getPayload();
+
+            try {
+                const response = await fetch('/api/preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    logLine('Preview Error: ' + data.error, 'error');
+                } else {
+                    // Update preview image with timestamp cachebuster
+                    const timestamp = new Date().getTime();
+                    previewImg.src = `${data.preview_url}?t=${timestamp}`;
+                    
+                    // Hide placeholder, display wrapper
+                    previewPlaceholder.style.display = 'none';
+                    previewWrapper.style.display = 'block';
+
+                    logLine('Static preview frame generated successfully.', 'success');
+                    if (data.msg) {
+                        logLine(data.msg.trim(), 'info');
+                    }
+                }
+            } catch (err) {
+                logLine('Preview Request failed: ' + err.message, 'error');
+            } finally {
+                btnPreview.disabled = false;
+                btnSubmit.disabled = false;
+            }
+        });
+
+        // Expand/Modal actions
+        const openModal = () => {
+            if (previewImg.src) {
+                previewModalImg.src = previewImg.src;
+                previewModal.style.display = 'flex';
+            }
+        };
+
+        const closeModal = () => {
+            previewModal.style.display = 'none';
+        };
+
+        previewImg.addEventListener('click', openModal);
+        btnExpandPreview.addEventListener('click', openModal);
+        previewModalClose.addEventListener('click', closeModal);
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) closeModal();
+        });
+
+        // Start video rendering
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!validateInputs()) return;
+
+            btnSubmit.disabled = true;
+            btnPreview.disabled = true;
+            consoleOutput.innerHTML = ''; // clear log
+            logLine('Submitting render parameters...', 'info');
+            
+            setProgress(0);
+            statusMain.textContent = 'Analyzing Track...';
+            statusSub.textContent = 'Extracting audio frequencies and transients.';
+            appStatus.className = 'indicator-dot indicator-yellow';
+
+            const payload = getPayload();
+
+            try {
+                const response = await fetch('/api/render', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                if (!response.ok) {
+                    logLine('Error: ' + data.error, 'error');
+                    btnSubmit.disabled = false;
+                    btnPreview.disabled = false;
+                    appStatus.className = 'indicator-dot indicator-red';
+                    statusMain.textContent = 'Render Failed';
+                    statusSub.textContent = data.error;
+                    return;
+                }
+
+                // Connect to logs stream using EventSource
+                const eventSource = new EventSource(`/api/stream_logs/${data.process_id}`);
+                
+                eventSource.onmessage = (event) => {
+                    const log = JSON.parse(event.data);
+                    
+                    if (log.status === 'log') {
+                        logLine(log.message, 'info');
+                    } else if (log.status === 'progress') {
+                        const pct = (log.frame / log.total) * 100;
+                        setProgress(pct);
+                        logLine(`Frame ${log.frame}/${log.total} processed`, 'progress');
+                        statusMain.textContent = `Rendering Video (${Math.round(pct)}%)`;
+                        statusSub.textContent = `Processing frame ${log.frame} of ${log.total}`;
+                    } else if (log.status === 'success') {
+                        logLine(`Rendering complete! Output saved to: ${log.output}`, 'success');
+                        setProgress(100);
+                        statusMain.textContent = 'Compilation Succeeded';
+                        statusSub.textContent = `File created: ${log.output}`;
+                        appStatus.className = 'indicator-dot indicator-green';
+                        btnSubmit.disabled = false;
+                        btnPreview.disabled = false;
+                        eventSource.close();
+                    } else if (log.status === 'failed') {
+                        logLine(`FFmpeg rendering failed with exit code: ${log.code}`, 'error');
+                        statusMain.textContent = 'Rendering Failed';
+                        statusSub.textContent = `Subprocess closed with code ${log.code}`;
+                        appStatus.className = 'indicator-dot indicator-red';
+                        btnSubmit.disabled = false;
+                        btnPreview.disabled = false;
+                        eventSource.close();
+                    }
+                };
+
+                eventSource.onerror = (err) => {
+                    logLine('Log stream disconnected.', 'error');
+                    btnSubmit.disabled = false;
+                    btnPreview.disabled = false;
+                    eventSource.close();
+                };
+
+            } catch (err) {
+                logLine('Failed to establish connection: ' + err.message, 'error');
+                btnSubmit.disabled = false;
+                btnPreview.disabled = false;
+                appStatus.className = 'indicator-dot indicator-red';
+            }
+        });
+
+        fetchFiles();
+    </script>
+</body>
+</html>
