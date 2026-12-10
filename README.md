@@ -1,109 +1,157 @@
 # Guitar String Visualizer Studio
 
-A production-quality Python music visualizer and Flask studio dashboard that simulates six realistic vibrating guitar strings driven by real-time audio frequency bands. The application extracts fundamental frequencies and their harmonics using `librosa` and displays standing-wave oscillations using `OpenCV`, `NumPy`, and `FFmpeg` for high-performance rendering.
+A Python music visualizer and Flask studio dashboard that turns a guitar recording into a video of six strings that are plucked by the notes actually played. Notes are detected with `basic-pitch`, each is assigned to a string, and the played strings ring and glow over your artwork. The look is deliberately restrained for YouTube: six metal strings in a compact band like a guitar neck, a steady background with a slow drift, and nothing that flashes or pumps with the music. Rendering runs on the GPU (OpenGL) by default and falls back to a CPU renderer when no GPU is available.
 
 ---
 
-## 📸 Output & Studio Preview
+## Output: before and after
 
-### Dynamic Spectral Gradients & Glow
-The strings dynamically morph between cool neon hues (Deep Purple to Aqua Blue) and energetic hues (Hot Magenta to Bright Orange) based on frequency band energy and transient plucks.
-![Dynamic Neon Gradients](assets/neon_gradients_glow.png)
+Same song. Before, neon lines spread over the whole picture wobbled all the time with band energy; now the strings sit together clear of the title, and only the ones being played ripple and light up.
 
-### Vibration-Reactive Sparkle Trails & Studio Controls
-Vibrating strings emit glowing, decaying embers (string dust particles) from peak displacement positions, giving a premium, cinematic depth.
-![Sparkle Trails and UI controls](assets/fade_transitions_studio.png)
-
-### Fine-tuned Positioning & Custom Offsets
-Full custom controls let you adjust spacing, vertical/horizontal offsets, side gradients, and string rendering direction.
-![String Detail Preview](assets/sparkle_trails_detail.png)
+![Before and after, horizontal](assets/before_after_horizontal.png)
+![Before and after, vertical](assets/before_after_vertical.png)
 
 ---
 
-## 🌟 Features
+## Web studio screenshots
 
-### 🎸 Advanced Physics & Audio Analysis
-- **STFT Harmonic Extraction**: Uses Short-Time Fourier Transform (STFT) to analyze the six standard guitar strings (E2, A2, D3, G3, B3, E4) along with their first 3 harmonics.
-- **Physical Standing Wave Simulation**: Models string behavior using multi-mode harmonics:
-  $$y(x, t) = \sum_{m=1}^{3} A_m(t) \sin\left(\frac{m \pi x}{L}\right) \sin(2\pi f_{v, m} t + \phi_m)$$
-- **Vibe-Scale Amplification**: String amplitudes and bounce are dynamically scaled by transient note onsets.
+**Studio**
 
-### 🎨 Cinematic Visuals & Rendering
-- **Dynamic Spectral Colors & Gradients**: String segments dynamically blend and morph between multiple neon palettes depending on the pitch and intensity of the plucks.
-- **Vibration-Reactive Sparkle Trails (String Dust)**: Emits glowing white-hot core particles from peak vibration nodes that drift and decay over time.
-- **Floating Bokeh Particles**: A stateless 3D particle system that reacts to audio transients with sudden wind drift, speed boosts, and brightness pulses.
-- **Temporal Motion Blur**: Blends sequential frames dynamically to smooth out high-frequency vibrations.
-- **Camera Parallax Wobble**: Simulates organic camera drift by panning the background, strings, and dust layers at different depths.
+![Studio](docs/screenshots/01-studio.png)
 
-### 🎛️ Transitions & Audio Routing
-- **Dual-Track Audio Support**: Analyze one clean track (guitar only) for string vibration data, but mux a different fully mastered track (guitar + beats) into the final output video.
-- **Start/End Fades**: Set smooth video fade-to-black and audio fade-in/out transitions (0.0 to 15.0 seconds).
-- **Decoupled String Orientation**: Force strings to render vertically or horizontally, independent of the background video format.
+**String geometry controls**
+
+![String geometry controls](docs/screenshots/02-string-geometry-controls.png)
+
+**Render and palette controls**
+
+![Render and palette controls](docs/screenshots/03-render-and-palette-controls.png)
+
+**Preview frame**
+
+![Preview frame](docs/screenshots/04-preview-frame.png)
+
+**Preview at full size**
+
+![Preview at full size](docs/screenshots/05-preview-fullsize.png)
+
+**Classic palette**
+
+![Classic palette](docs/screenshots/06-classic-palette.png)
+
+**Wider strings, brighter background**
+
+![Wider strings, brighter background](docs/screenshots/07-wide-strings-brighter-background.png)
+
+**Vertical preview**
+
+![Vertical preview](docs/screenshots/08-vertical-preview.png)
+
+**Preview clip**
+
+![Preview clip](docs/screenshots/09-preview-clip.png)
+
+**Studio log stream**
+
+![Studio log stream](docs/screenshots/10-studio-log-stream.png)
 
 ---
 
-## 🛠️ Code Architecture
+## How it works
 
-The project consists of the following core modules:
-- **`audio.py`**: Handles audio loading, computed STFT/RMS, frequency-band mapping for the 6 strings, exponential smoothing, and interpolation to 30 FPS.
-- **`effects.py`**: Manages background dimming, vignette overlays, camera wobble, motion blur, and the floating bokeh dust system.
-- **`renderer.py`**: Implements standing-wave physics, segment-by-segment gradient coloring, sparkle trail generation, and Pillow-based modern typography overlays.
-- **`visualizer.py`**: Entry-point CLI wrapper that orchestrates the parallel multiprocessing rendering loop and pipes raw frame buffers directly to FFmpeg.
-- **`app.py`**: Flask web server backend that handles studio dashboard endpoints for live frame previews and video rendering log streams.
+1. **Note detection** (`notes.py`): `basic-pitch` finds every note with onset, offset, pitch and velocity. Detections that are both quiet and very short are dropped as likely false positives (`analysis.py`).
+2. **String assignment** (`fretting.py`): the same pitch is playable on several strings, so a dynamic programme picks the fingering that minimises hand movement and stretch across the piece, never putting two simultaneous notes on one string. `--tuning` and `--capo` adapt it to other setups. This is an estimate: the audio can't reveal the real fingering.
+3. **String motion** (`physics.py`): each note sets its string ringing as a standing wave that dies away while the note sounds and is damped when it ends. Pitch shows as the length of the ripples (long for low notes, short for high ones), their speed and the glow colour. It is a pure function of time, so any frame can be rendered independently (`python physics.py` runs a self-check).
+4. **Rendering**: the GPU renderer draws the strings in a fragment shader as lit metal wires (bronze for the wound strings, steel for the plain ones) that cast a soft shadow on the picture, with motion blur while they move and a white-hot core with a coloured glow while they ring. The CPU renderer is a simpler fallback with the same layout and motion (`renderer.string_layout`): flat metal, no shadow.
+5. **Colours** (`scene.py`): the string colours are taken from the picture (a smooth low-to-high-note gradient of its dominant hues).
+6. **Sync** (`sync.py`): when the video carries a different recording than the one analysed, the offset between them is measured and applied.
+
+### Modules
+| File | Role |
+|---|---|
+| `visualizer.py` | CLI entry point: analysis, renderer choice, CPU worker pool, encoding |
+| `gpu_renderer.py`, `shaders/` | OpenGL renderer (strings, bloom, composite) |
+| `renderer.py`, `effects.py` | Shared string layout and colours, CPU strings and glow, background drift, title |
+| `notes.py`, `fretting.py`, `features.py`, `analysis.py`, `cache.py` | Note detection, fingering, loudness/transient curves, caching |
+| `physics.py` | Motion of the six strings |
+| `scene.py`, `sync.py`, `encoding.py` | Artwork palette and optional light sources, audio alignment, shared encoder settings |
+| `debug_overlay.py` | Piano-roll overlay and spectrogram check for note detection |
+| `app.py`, `templates/index.html` | Web studio |
 
 ---
 
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
-1. **Python**: 3.8+ (Tested on Python 3.12)
-2. **FFmpeg**: Must be installed and available in your system `PATH`. Verify with:
-   ```bash
-   ffmpeg -version
-   ```
+1. **Python** 3.8+ (developed on 3.12).
+2. **FFmpeg** in your `PATH` (`ffmpeg -version`). NVENC is used for encoding when available.
+3. For the GPU renderer: a GPU with OpenGL 3.3 and `moderngl` (in `requirements.txt`).
 
-### Installation
-1. Clone the repository and navigate to the project directory:
-   ```bash
-   cd "Guitar String Visualizer"
-   ```
-2. Install the required Python libraries:
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Install
+```bash
+pip install -r requirements.txt
+pip install --no-deps basic-pitch==0.4.0 pretty_midi mir_eval mido resampy
+```
+`basic-pitch` normally pulls in TensorFlow, which has no Python 3.12 build; the second line installs it without dependencies and runs its bundled ONNX model through `onnxruntime` instead. Note detection is required: without it the tool stops with this install hint.
 
-### 🖥️ Running the Web Studio Dashboard
-Launch the local web dashboard for interactive editing and previews:
+### Web studio
 ```bash
 python app.py
 ```
-Open your browser and navigate to **`http://127.0.0.1:5000`** to configure settings, generate instant previews, and render full videos.
+Open **http://127.0.0.1:5000**. Besides the layout controls it has a renderer selector (Auto / GPU / CPU), frame rate, string colours (artwork or classic), an artwork-lights slider (off by default), and two previews: **Preview Frame** (a still at the chosen time) and **Preview Clip** (a few seconds of video, to judge the motion).
 
----
-
-## ⌨️ CLI Usage
-
-You can also run the rendering pipeline directly from the command line:
-
+### Command line
 ```bash
 python visualizer.py \
   --audio "Audio/Guitar_Track.mp3" \
   --output-audio "Audio/Full_Mix_Track.mp3" \
   --background "Image/Background.png" \
   --output "Video/output.mp4" \
-  --orientation vertical \
-  --fade-in 3.0 \
-  --fade-out 4.0 \
-  --title "Acoustic Session" \
-  --subtitle "Studio Visualizer Showcase"
+  --orientation both \
+  --fade-in 2 --fade-out 4 \
+  --title "Song Title" --subtitle "Guitar Cover"
 ```
+`--audio` should be a clean guitar-only recording: note detection on a full mix picks up bass and drums as wrong low-string notes. `--output-audio` is what the viewer hears.
 
-### Key Arguments
-- `--audio` (Required): Path to the input audio for string simulation.
-- `--output-audio` (Optional): Path to the audio file for the final video output track.
-- `--background` (Required): Path to the background image.
-- `--output` (Required): Destination path for the `.mp4` video.
-- `--orientation` (Optional): `horizontal`, `vertical`, `both`, or `auto`.
-- `--fade-in` / `--fade-out` (Optional): Video/audio fade duration in seconds (0.0 to 15.0).
-- `--string-direction` (Optional): `horizontal`, `vertical`, or `auto`.
-- `--preview` (Optional): Displays a real-time rendering playback window.
+---
+
+## Options
+
+### Renderer and encoding
+- `--renderer auto|gpu|cpu`: `auto` uses the GPU when an OpenGL context can be created, otherwise the CPU renderer. `GSV_DISABLE_GPU=1` has the same effect as the GPU being unavailable. `--preview` (live window) needs the CPU renderer.
+- `--fps`: 60 by default on the GPU, fixed at 30 on the CPU.
+- `--encoder auto|nvenc|x264`: with the GPU renderer `auto` is NVENC when available; with the CPU renderer `auto` is x264, so it stays off the GPU (`--encoder nvenc` overrides).
+- `--gpu auto|nvidia|default`: on hybrid-graphics Windows laptops OpenGL defaults to the integrated GPU; `auto`/`nvidia` steer it to the discrete NVIDIA GPU for this process only, `default` leaves the system choice.
+- `--num-workers N`: CPU renderer processes; the default is about the physical core count minus one (more was measured slower).
+
+### Look
+- `--palette auto|classic`: string colours from the artwork, or the fixed violet-to-gold ramp.
+- `--scene-strength 0..2` (default 0 = off): make the artwork's own light sources (lamps, lit windows) glow with the music. It changes the brightness of parts of the picture, so keep it low. `--scene-debug out.png --background art.png` writes an image of the detected light sources for a new picture.
+- `--string-spacing` (1.0 = compact band, about 3.3 = spread over the whole frame), `--string-offset-x/-y` (the band sits low in a wide video and in the middle of a tall one; move it clear of your title), `--string-opacity`, `--fade-top/-left/-right`, `--opacity-top/-left/-right`, `--bg-dim`, `--vignette-strength`, `--string-direction`, `--fade-in/-out`, `--title`, `--subtitle`. Strings always run edge to edge, also when offset along their own axis.
+
+### Audio and timing
+- `--sync auto|off`, `--sync-offset-ms N`: with `--output-audio`, the offset between the two recordings is measured by cross-correlation and the visuals are shifted to match what is heard (auto by default). Typical DAW exports differ by tens to hundreds of milliseconds.
+- `--tuning E2,A2,D3,G3,B3,E4`, `--capo N`: string assignment for other tunings.
+- `--no-cache`: ignore the `.cache/` analysis results.
+
+### Iteration and debugging
+- `--clip-start S --clip-duration D`: render only an excerpt (fades off).
+- `--preview-only out.png [--preview-time S]`: write one frame and exit.
+- `--debug-overlay`: draw the detected notes as a piano roll coloured by string. `--note-check out.png` writes a spectrogram with the notes drawn over it, to judge detection by eye.
+- `--orientation horizontal|vertical|both|auto`, `--background-vertical`, `--gui` (progress lines for the web studio).
+
+---
+
+## Performance (1080p, RTX 3050 Laptop / Ryzen 7 4800H)
+| | Speed |
+|---|---|
+| GPU renderer (60 fps, NVENC) | ~100 frames/s |
+| CPU renderer (30 fps) | ~15-20 frames/s |
+
+---
+
+## Limits
+- String assignment is estimated from pitch alone. Chords look right even when the exact string choice differs from what was played.
+- Note detection can miss quiet low notes and can add stray notes on noisy or heavily processed recordings; check with `--note-check`.
+- The motion is a picture of the sound, not a simulation: real strings move too little and too fast to see, so the ripples are enlarged and slowed down.
+- The original band-energy animation was removed; it is in the first git commit if you need it.
